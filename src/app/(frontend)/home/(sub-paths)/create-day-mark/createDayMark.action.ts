@@ -4,19 +4,21 @@ import { serverSideSupabase } from "@/app/(frontend)/supabaseServerShit/serverSi
 
 export const createDayMarkAction = async (formData: FormData) => {
     const supabase = await serverSideSupabase();
-    const title = formData.get("title");
-    const background_color = formData.get("background_color");
-    const font_color = formData.get("font_color");
+    const title = String(formData.get("title")).trim();
+    const background_color = String(formData.get("background_color")).trim();
+    const font_color = String(formData.get("font_color")).trim();
     // need to check if user id...
     const user_id = (await supabase.auth.getUser()).data.user?.id;
-
-    try {
+    
+if(title && background_color && font_color) {
+        try {
         await supabase.from("day_mark").insert([{ title, background_color, font_color, user_id }]);
     } catch (err: unknown) {
         if (err instanceof Error) {
             console.error(err.message);
         }
     }
+}
 
     revalidatePath("/home");
 };
