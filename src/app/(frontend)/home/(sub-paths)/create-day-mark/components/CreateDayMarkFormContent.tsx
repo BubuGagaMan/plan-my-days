@@ -11,9 +11,16 @@ type Props = {
     formHeader: string;
     isNotModal?: boolean;
     handleSubmit?: (() => void) | null;
+    userDayMarkTitles: Set<string>;
 };
 
-export default function CreateDayMarkFormContent({ formHeader, handleSubmit = null, isNotModal = false }: Props) {
+export default function CreateDayMarkFormContent({
+    formHeader,
+    handleSubmit = null,
+    isNotModal = false,
+    userDayMarkTitles,
+}: Props) {
+    console.log(userDayMarkTitles);
     const [title, setTitle] = useState("");
     const [titleError, setTtitleError] = useState("");
     const [bgColor, setBgColor] = useState("#b12b2bff");
@@ -23,10 +30,12 @@ export default function CreateDayMarkFormContent({ formHeader, handleSubmit = nu
 
     const validateAndSetTitle = (value: string) => {
         setTitle(value);
-        if (value.length < 11) {
+        if (value.length < 11 && !userDayMarkTitles.has(value)) {
             setTtitleError("");
-        } else {
+        } else if (!(value.length < 11)) {
             setTtitleError("Maximum length of 10 characters exceeded");
+        } else if (userDayMarkTitles.has(value)) {
+            setTtitleError("Mark title already exists");
         }
     };
 
@@ -58,7 +67,7 @@ export default function CreateDayMarkFormContent({ formHeader, handleSubmit = nu
                 <div>
                     <h2 className="text-center  m-1 text-white">Preview</h2>
                 </div>
-                <div className="w-20 h-20">
+                <div>
                     <PreviewDayCard
                         bgColor={bgColor}
                         fontColor={fontColor}
