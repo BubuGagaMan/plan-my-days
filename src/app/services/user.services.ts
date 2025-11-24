@@ -1,6 +1,6 @@
-import { SupabaseClient } from "@supabase/supabase-js";
+import { SupabaseInstance } from "../types/supabase";
 
-export const getUserId = async (supabaseInstance: SupabaseClient<any, "public", "public", any, any>) => {
+export const getUserId = async (supabaseInstance: SupabaseInstance) => {
     const userId = (await supabaseInstance.auth.getUser()).data.user?.id
 
     return userId
