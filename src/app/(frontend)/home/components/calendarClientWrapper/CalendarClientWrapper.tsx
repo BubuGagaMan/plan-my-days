@@ -12,15 +12,16 @@ export function CalendarClientWrapper({
 }) {
   const [isLoading, setIsLoading] = useState(true);
   const params = useSearchParams();
+  const query = params.toString(); // compare the URL text, not the object
 
   useEffect(() => {
-    const sp = Object.fromEntries(params.entries());
+    const sp = Object.fromEntries(new URLSearchParams(query).entries());
     const fetchParams = async () => {
       await setCalendarParamsAction(sp);
-      setIsLoading(false); // only hide the spinner once the action has finished
+      setIsLoading(false);
     };
     fetchParams();
-  }, [params]);
+  }, [query]); // only re-runs when the URL actually changes
 
   if (!isLoading) {
     return <>{children}</>;

@@ -69,7 +69,9 @@ export const setCalendarParamsAction = async (
       calendarParams[calendarParamsKey].searchParam = String(cookie);
       // cookieStore.set(key, cookie);
       allValid = false;
-    } else {
+    } else if (cookieStore.get(key)?.value !== searchParam) {
+      // only write the cookie when the value actually changed:
+      // setting a cookie in a server action makes Next refresh the page
       cookieStore.set(key, searchParam);
     }
   }

@@ -1,26 +1,39 @@
-import { useFormStatus } from "react-dom";
+"use client";
+
+import { useTransition } from "react";
 import { markDayAction } from "./markDay.action";
 import { Day, DBDayMark } from "@/app/types/dateTypes";
 import { LoadingSpinner } from "@/app/(frontend)/components/LoadingSpinner";
 
 type Props = {
-    day: Day;
-    selectedDayMark: DBDayMark | null;
-    clear: boolean;
-    overwrite: boolean;
-    small?: boolean;
+  day: Day;
+  selectedDayMark: DBDayMark | null;
+  clear: boolean;
+  overwrite: boolean;
+  small?: boolean;
 };
 
-export default function SingleMarkDaySubmit({ day, selectedDayMark, clear, overwrite, small }: Props) {
-    const { pending } = useFormStatus();
-    const selectedMarkEqualsCurrent = selectedDayMark?.id === day.markedDay?.day_mark.id;
+export default function SingleMarkDaySubmit({
+  day,
+  selectedDayMark,
+  clear,
+  overwrite,
+  small,
+}: Props) {
+  const [pending, startTransition] = useTransition();
+  const selectedMarkEqualsCurrent =
+    selectedDayMark?.id === day.markedDay?.day_mark.id;
 
-    if ((selectedMarkEqualsCurrent && !clear) || (clear && !day.markedDay) || (day.markedDay && !overwrite && !clear)) {
-        return (
-            <button
-                disabled={true}
-                type="submit"
-                className={`
+  if (
+    (selectedMarkEqualsCurrent && !clear) ||
+    (clear && !day.markedDay) ||
+    (day.markedDay && !overwrite && !clear)
+  ) {
+    return (
+      <button
+        disabled={true}
+        type="button"
+        className={`
                         group
                         cursor-pointer absolute inset-0 px-1 
                         active:bg-[rgba(0,0,0,5)]
@@ -35,29 +48,40 @@ export default function SingleMarkDaySubmit({ day, selectedDayMark, clear, overw
                         opacity-0
                         text-[red]
                         `}
-                style={{
-                    background: "rgba(0,0,0,0.8)",
-                }}
-            >
-                <span className="opacity-[0] group-hover:opacity-[1]">
-                    {!overwrite && !clear
-                        ? "ENABLE OVERWRITE TO MARK"
-                        : clear
-                        ? "NOTHING TO CLEAR"
-                        : `"${selectedDayMark?.title}" ALREADY APPLIED`}
-                </span>
-            </button>
-        );
-    }
+        style={{
+          background: "rgba(0,0,0,0.8)",
+        }}
+      >
+        <span className="opacity-[0] group-hover:opacity-[1]">
+          {!overwrite && !clear
+            ? "ENABLE OVERWRITE TO MARK"
+            : clear
+              ? "NOTHING TO CLEAR"
+              : `"${selectedDayMark?.title}" ALREADY APPLIED`}
+        </span>
+      </button>
+    );
+  }
 
-    const formAction = markDayAction.bind(null, selectedDayMark, null, { clear, overwrite });
+  const handleClick = () => {
+    const formData = new FormData();
+    formData.set("date", day.date);
+    startTransition(async () => {
+      await markDayAction(
+        selectedDayMark,
+        null,
+        { clear, overwrite },
+        formData,
+      );
+    });
+  };
 
-    return (
-        <button
-            disabled={pending}
-            formAction={formAction}
-            type="submit"
-            className={`
+  return (
+    <button
+      disabled={pending}
+      type="button"
+      onClick={handleClick}
+      className={`
                         group
                         cursor-pointer absolute inset-0  px-1 text-white
                         active:bg-[rgba(0,0,0,5)]
@@ -71,19 +95,19 @@ export default function SingleMarkDaySubmit({ day, selectedDayMark, clear, overw
                         group-hover:opacity-[1] 
                         opacity-0
                         `}
-            style={{
-                opacity: pending ? 1 : "",
-                filter: pending ? "blur(0)" : "",
-                background: "rgba(0,0,0,0.8)",
-            }}
-        >
-            {pending ? (
-                <LoadingSpinner />
-            ) : small ? null : (
-                <span className="opacity-[0] group-hover:opacity-[1]">
-                    {clear ? "CLEAR" : `MARK AS "${selectedDayMark?.title}"`}
-                </span>
-            )}
-        </button>
-    );
+      style={{
+        opacity: pending ? 1 : "",
+        filter: pending ? "blur(0)" : "",
+        background: "rgba(0,0,0,0.8)",
+      }}
+    >
+      {pending ? (
+        <LoadingSpinner />
+      ) : small ? null : (
+        <span className="opacity-[0] group-hover:opacity-[1]">
+          {clear ? "CLEAR" : `MARK AS "${selectedDayMark?.title}"`}
+        </span>
+      )}
+    </button>
+  );
 }

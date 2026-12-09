@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
+import path from "path";
 
-const nextConfig = {
+const nextConfig: NextConfig = {
   output: "standalone",
-  eslint: {
-    ignoreDuringBuilds: true,
+  outputFileTracingRoot: path.join(__dirname),
+  turbopack: {
+    root: path.join(__dirname),
   },
 };
 

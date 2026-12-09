@@ -1,29 +1,41 @@
 import { UKRegion } from "@/app/types/publicHolidays.types";
 
 type PublicHolidayEvent = {
-    title: string;
-    date: string;
-    notes: string;
-    bunting: boolean;
+  title: string;
+  date: string;
+  notes: string;
+  bunting: boolean;
 };
 
 type PublicHolidaysData = {
-    [key in UKRegion]: {
-        division: string;
-        events: PublicHolidayEvent[];
-    };
+  [key in UKRegion]: {
+    division: string;
+    events: PublicHolidayEvent[];
+  };
 };
 
-const WEEK = 60 * 60 * 24 * 7;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-export const getPublicHolidays = async (region: UKRegion) => {
+// Kept in the server's memory between requests. revalidatePath() doesn't touch this,
+// so marking a day no longer re-downloads the file from gov.uk.
+let cached: { data: PublicHolidaysData; fetchedAt: number } | null = null;
 
-    const res = await fetch("https://www.gov.uk/bank-holidays.json", {
-        next: { revalidate: WEEK }, // cache external API data for 7 days
-    });
-
-    if (!res.ok) throw new Error("Failed to fetch holidays");
-
-    const data: PublicHolidaysData = await res.json();
-    return data[region].events;
+export const getPublicHolidays = async (
+  region: UKRegion,
+): Promise<PublicHolidayEvent[]> => {
+  if (!cached || Date.now() - cached.fetchedAt > WEEK_MS) {
+    try {
+      const res = await fetch("https://www.gov.uk/bank-holidays.json", {
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error(`gov.uk responded ${res.status}`);
+      cached = { data: await res.json(), fetchedAt: Date.now() };
+    } catch (err) {
+      console.error("Failed to fetch public holidays:", err);
+      // gov.uk down: keep using the old copy if there is one, otherwise show no holidays
+      // instead of breaking the whole calendar page
+      return cached ? cached.data[region].events : [];
+    }
+  }
+  return cached.data[region].events;
 };
